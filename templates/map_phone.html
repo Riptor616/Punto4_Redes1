@@ -1,0 +1,41 @@
+<!-- templates/map_phone.html -->
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Mapa - {{ phone }}</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>html,body,#map { height: 90vh; margin:0 }</style>
+</head>
+<body>
+  <h3>Última ubicación: {{ phone }}</h3>
+  <div id="map"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const phone = "{{ phone }}";
+    const map = L.map('map').setView([0,0], 2);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+    let marker;
+
+    async function fetchAndShow(){
+      const resp = await fetch(`/api/last_location/${encodeURIComponent(phone)}`);
+      if(!resp.ok){
+        const text = await resp.json();
+        alert('No hay ubicación: ' + (text.error || resp.status));
+        return;
+      }
+      const j = await resp.json();
+      const lat = j.lat, lon = j.lon;
+      if(marker) marker.setLatLng([lat,lon]);
+      else marker = L.marker([lat,lon]).addTo(map).bindPopup(`Última: ${new Date(j.timestamp*1000).toLocaleString()}`);
+      map.setView([lat,lon], 15);
+    }
+
+    // inicial y luego refrescar cada 15s
+    fetchAndShow();
+    setInterval(fetchAndShow, 15000);
+  </script>
+</body>
+</html>
